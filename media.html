@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media - The Republic of Whatever</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap');
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: #000;
+            color: #fff;
+        }
+        
+        .glitch {
+            animation: glitch 2s infinite;
+        }
+        
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        
+        .glitch-text {
+            position: relative;
+        }
+        
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .glitch-text::before {
+            animation: glitch-1 0.5s infinite;
+            color: #ff0000;
+            z-index: -1;
+        }
+        
+        .glitch-text::after {
+            animation: glitch-2 0.5s infinite;
+            color: #00ff00;
+            z-index: -2;
+        }
+        
+        @keyframes glitch-1 {
+            0%, 14%, 15%, 49%, 50%, 99%, 100% {
+                transform: translate(0, 0);
+            }
+            15%, 49% {
+                transform: translate(-2px, -1px);
+            }
+        }
+        
+        @keyframes glitch-2 {
+            0%, 20%, 21%, 62%, 63%, 99%, 100% {
+                transform: translate(0, 0);
+            }
+            21%, 62% {
+                transform: translate(2px, 1px);
+            }
+        }
+        
+        .brutalist-border {
+            border: 3px solid #fff;
+            box-shadow: 5px 5px 0px #ff0000;
+        }
+        
+        .hover-glitch:hover {
+            animation: glitch 0.3s infinite;
+        }
+        
+        .spray-paint {
+            text-shadow: 2px 2px 4px rgba(255, 0, 0, 0.5);
+            filter: blur(0.5px);
+        }
+        
+        .video-placeholder {
+            background: linear-gradient(45deg, #333, #666);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .video-placeholder::before {
+            content: '▶';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            color: #ff0000;
+            z-index: 2;
+        }
+        
+        .modal-overlay {
+            z-index: 999999 !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+        }
+        
+        .modal-content {
+            position: relative !important;
+            z-index: 1000000 !important;
+        }
+
+        .floating-watermark {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            z-index: 100;
+            pointer-events: none;
+            transition: all 0.5s ease-in-out;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        .watermark-fade-in {
+            animation: watermarkFadeIn 1s ease-in-out;
+        }
+
+        .watermark-fade-out {
+            animation: watermarkFadeOut 1s ease-in-out;
+        }
+
+        @keyframes watermarkFadeIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 0.3; transform: scale(1); }
+        }
+
+        @keyframes watermarkFadeOut {
+            from { opacity: 0.3; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.5); }
+        }
+
+        /* Dynamic Image Cursor */
+        * {
+            cursor: none !important;
+        }
+
+        .image-cursor {
+            position: fixed;
+            width: 64px;
+            height: 64px;
+            pointer-events: none;
+            z-index: 9999999;
+            background-image: url('./images/coursernormal_whatever.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            transition: background-image 0.1s ease;
+        }
+
+        .image-cursor.clickable {
+            background-image: url('./images/courser_whatever.png');
+        }
+
+
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Dynamic Image Cursor Component
+        const ImageCursor = () => {
+            const [position, setPosition] = useState({ x: 0, y: 0 });
+            const [isClickable, setIsClickable] = useState(false);
+
+            useEffect(() => {
+                const updatePosition = (e) => {
+                    setPosition({ x: e.clientX, y: e.clientY });
+
+                    // Check if hovering over clickable elements
+                    const element = document.elementFromPoint(e.clientX, e.clientY);
+                    const clickableElements = ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'];
+                    const isClickableElement = element && (
+                        clickableElements.includes(element.tagName) ||
+                        element.onclick ||
+                        element.style.cursor === 'pointer' ||
+                        element.classList.contains('cursor-pointer') ||
+                        element.classList.contains('hover-glitch') ||
+                        element.classList.contains('brutalist-border')
+                    );
+
+                    setIsClickable(isClickableElement);
+                };
+
+                window.addEventListener('mousemove', updatePosition);
+
+                return () => {
+                    window.removeEventListener('mousemove', updatePosition);
+                };
+            }, []);
+
+            return (
+                <div
+                    className={`image-cursor ${isClickable ? 'clickable' : ''}`}
+                    style={{
+                        left: `${position.x}px`,
+                        top: `${position.y}px`,
+                        transform: 'translate(-50%, -50%)'
+                    }}
+                />
+            );
+        };
+
+        // Floating Watermark Component
+        const FloatingWatermark = () => {
+            const [watermarks, setWatermarks] = useState([]);
+            const [nextId, setNextId] = useState(0);
+
+            useEffect(() => {
+                const createWatermark = () => {
+                    // Only create if no watermarks exist
+                    if (watermarks.length > 0) return;
+
+                    const id = nextId;
+                    setNextId(prev => prev + 1);
+
+                    const newWatermark = {
+                        id,
+                        top: Math.random() * (window.innerHeight - 120) + 30,
+                        left: Math.random() * (window.innerWidth - 120) + 30,
+                        rotation: Math.random() * 360,
+                        scale: 1.0 + Math.random() * 0.6,
+                        opacity: 0.6 + Math.random() * 0.3,
+                    };
+
+                    setWatermarks([newWatermark]); // Only one watermark at a time
+
+                    // Remove watermark after 4 seconds
+                    setTimeout(() => {
+                        setWatermarks([]);
+                    }, 4000);
+                };
+
+                // Create watermark every 15 seconds
+                const interval = setInterval(() => {
+                    createWatermark();
+                }, 15000);
+
+                // Start the first watermark after 15 seconds
+                setTimeout(createWatermark, 15000);
+
+                return () => clearInterval(interval);
+            }, [watermarks.length, nextId]);
+
+            return (
+                <>
+                    {watermarks.map(watermark => (
+                        <img
+                            key={watermark.id}
+                            src="./images/watermark_whatever.png"
+                            alt=""
+                            className="floating-watermark watermark-fade-in"
+                            style={{
+                                top: `${watermark.top}px`,
+                                left: `${watermark.left}px`,
+                                transform: `rotate(${watermark.rotation}deg) scale(${watermark.scale})`,
+                                opacity: watermark.opacity,
+                            }}
+                        />
+                    ))}
+                </>
+            );
+        };
+
+        // Navigation Component
+        const Navigation = () => (
+            <nav className="fixed top-0 w-full bg-black bg-opacity-90 z-50 brutalist-border border-t-0 border-l-0 border-r-0">
+                <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+                    <a href="index.html" className="flex items-center space-x-3 text-2xl font-black text-red-500 hover-glitch">
+                        <img src="./images/logo_whatever.png" alt="Logo" className="h-8 w-auto" />
+                        <span>REPUBLIC OF WHATEVER</span>
+                    </a>
+                    <div className="flex space-x-6">
+                        <a href="index.html" className="font-black hover:text-red-500 transition-colors">HOME</a>
+                        <a href="media.html" className="font-black text-red-500">MEDIA</a>
+                        <a href="politics.html" className="font-black hover:text-red-500 transition-colors">POLITICS</a>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        // Media Modal Component
+        const MediaModal = ({ media, isOpen, onClose }) => {
+            if (!isOpen) return null;
+            
+            return (
+                <div className="modal-overlay fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center p-4" 
+                     onClick={onClose}>
+                    <div className="modal-content brutalist-border bg-gray-900 max-w-4xl w-full p-8 glitch max-h-[90vh] overflow-y-auto" 
+                         onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-between items-start mb-6">
+                            <h2 className="text-3xl font-black text-red-500 spray-paint">{media.title}</h2>
+                            <button onClick={onClose} className="text-white text-3xl font-black hover:text-red-500">×</button>
+                        </div>
+                        
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div>
+                                {media.type === 'video' ? (
+                                    <video controls className="w-full h-64 brutalist-border mb-4 bg-gray-800">
+                                        <source src={media.videoUrl} type="video/mp4" />
+                                        Your browser does not support the video tag.
+                                    </video>
+                                ) : (
+                                    <img src={media.image} alt={media.title}
+                                         className="w-full h-64 object-contain bg-gray-800 brutalist-border mb-4" />
+                                )}
+                            </div>
+                            
+                            <div>
+                                <div className="mb-4">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">DESCRIPTION</h3>
+                                    <p className="font-bold">{media.description}</p>
+                                </div>
+                                
+                                <div className="mb-4">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">DATE</h3>
+                                    <p className="font-bold">{media.date}</p>
+                                </div>
+                                
+                                <div className="mb-4">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">LOCATION</h3>
+                                    <p className="font-bold">{media.location}</p>
+                                </div>
+                                
+                                {media.tags && (
+                                    <div>
+                                        <h3 className="text-xl font-black mb-2 text-red-500">TAGS</h3>
+                                        <div className="flex flex-wrap gap-2">
+                                            {media.tags.map((tag, index) => (
+                                                <span key={index} className="bg-red-600 text-white px-3 py-1 text-sm font-black brutalist-border">
+                                                    {tag}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Main Media App Component
+        const MediaApp = () => {
+            const [selectedMedia, setSelectedMedia] = useState(null);
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [activeFilter, setActiveFilter] = useState('all');
+
+            const mediaItems = [
+                {
+                    id: 1,
+                    type: 'photo',
+                    title: 'BRENDA & CASSANDRA SUMMIT MEETING',
+                    image: './images/pic_1_whatever.png',
+                    description: 'Historic meeting between our AI overlord Cassandra and bureaucracy destroyer Brenda. Democracy never stood a chance.',
+                    date: 'October 31, 2024',
+                    location: 'Secret Bunker, Undisclosed Location',
+                    tags: ['Meeting', 'Leadership', 'AI', 'Bureaucracy']
+                },
+                {
+                    id: 2,
+                    type: 'photo',
+                    title: 'DANNY DEVITO ENDORSES THE COLLAPSE',
+                    image: './images/pic_2_whatever.png',
+                    description: 'The Penguin himself declares support for the Republic of Whatever. "It\'s about time democracy got whacked!"',
+                    date: 'November 15, 2024',
+                    location: 'Gotham City Sewers',
+                    tags: ['Celebrity', 'Endorsement', 'Penguin', 'Support']
+                },
+                {
+                    id: 3,
+                    type: 'photo',
+                    title: 'PARIS HILTON: "THAT\'S HOT" FOR ANARCHY',
+                    image: './images/pic_3_whatever.png',
+                    description: 'Paris Hilton declares the collapse of democracy "totally hot" and pledges her pink bedazzled support.',
+                    date: 'December 1, 2024',
+                    location: 'Beverly Hills Mansion',
+                    tags: ['Celebrity', 'Support', 'Glamour', 'Anarchy']
+                },
+                {
+                    id: 4,
+                    type: 'photo',
+                    title: 'RICK & MORTY INTERDIMENSIONAL SUPPORT',
+                    image: './images/pic_4_whatever.png',
+                    description: 'Rick Sanchez: "Morty, this is the smartest thing humans have done in C-137!" Even mad scientists approve.',
+                    date: 'January 10, 2025',
+                    location: 'Dimension C-137',
+                    tags: ['Cartoon', 'Science', 'Interdimensional', 'Genius']
+                },
+                {
+                    id: 5,
+                    type: 'photo',
+                    title: 'SNOOP DOGG BLAZES TRAIL FOR WHATEVER',
+                    image: './images/pic_5_whatever.png',
+                    description: 'The Doggfather drops it like it\'s hot for the Republic of Whatever. "Fo\' shizzle, democracy is wizzle."',
+                    date: 'February 14, 2025',
+                    location: 'Long Beach, California',
+                    tags: ['Music', 'Celebrity', 'Support', 'Cool']
+                },
+                {
+                    id: 6,
+                    type: 'photo',
+                    title: 'THE JOKER\'S CHAOTIC ENDORSEMENT',
+                    image: './images/pic_6_whatever.png',
+                    description: 'Gotham\'s Clown Prince of Crime shows his support. "Why so serious about democracy? Let\'s put a smile on anarchy!"',
+                    date: 'March 1, 2025',
+                    location: 'Arkham Asylum',
+                    tags: ['Villain', 'Chaos', 'Support', 'Madness']
+                },
+                {
+                    id: 7,
+                    type: 'photo',
+                    title: 'VOLDEMORT ELIMINATES THE ORANGE THREAT',
+                    image: './images/trump_whatever.png',
+                    description: 'The Dark Lord uses Avada Kedavra on Trump. "Even I have standards," says He-Who-Must-Not-Be-Named.',
+                    date: 'January 20, 2025',
+                    location: 'Mar-a-Lago Magic Duel',
+                    tags: ['Magic', 'Elimination', 'Dark Arts', 'Justice']
+                },
+                {
+                    id: 8,
+                    type: 'photo',
+                    title: 'VIRAL MEME OF THE APOCALYPSE',
+                    image: './images/meme_whatever.png',
+                    description: 'The meme that broke the internet and democracy simultaneously. Peak civilization achievement.',
+                    date: 'April 1, 2025',
+                    location: 'The Void of Social Media',
+                    tags: ['Meme', 'Viral', 'Apocalypse', 'Internet']
+                },
+                {
+                    id: 9,
+                    type: 'photo',
+                    title: 'MEME WARFARE: ROUND TWO',
+                    image: './images/meme_2_whatever.png',
+                    description: 'The second wave of memetic destruction. Democracy didn\'t see this one coming either.',
+                    date: 'April 15, 2025',
+                    location: 'Reddit Battlegrounds',
+                    tags: ['Meme', 'Warfare', 'Destruction', 'Round2']
+                },
+                {
+                    id: 10,
+                    type: 'photo',
+                    title: 'TRIPLE THREAT MEME ATTACK',
+                    image: './images/meme_3_whatever.png',
+                    description: 'The third installment in our meme trilogy. Critics say it\'s "devastatingly hilarious" and "politically lethal."',
+                    date: 'May 1, 2025',
+                    location: 'TikTok Trenches',
+                    tags: ['Meme', 'Trilogy', 'Hilarious', 'Lethal']
+                },
+                {
+                    id: 11,
+                    type: 'photo',
+                    title: 'FINAL MEME BOSS BATTLE',
+                    image: './images/meme_4_whatever.png',
+                    description: 'The ultimate meme that ended all political discourse forever. Historians call it "The Great Silencing."',
+                    date: 'May 15, 2025',
+                    location: 'Twitter Graveyard',
+                    tags: ['Meme', 'Final', 'Ultimate', 'Silencing']
+                },
+                {
+                    id: 12,
+                    type: 'video',
+                    title: 'OFFICIAL WHATEVER CAMPAIGN VIDEO',
+                    image: './images/logo_whatever.png',
+                    videoUrl: './images/whatever_kampagne_web.mp4',
+                    description: 'The official campaign video for the Republic of Whatever. Watch democracy crumble in stunning HD quality.',
+                    date: 'June 1, 2025',
+                    location: 'Broadcast Worldwide',
+                    tags: ['Campaign', 'Official', 'Video', 'Propaganda']
+                }
+            ];
+
+            const openModal = (media) => {
+                setSelectedMedia(media);
+                setIsModalOpen(true);
+            };
+
+            const closeModal = () => {
+                setIsModalOpen(false);
+                setSelectedMedia(null);
+            };
+
+            const filteredMedia = activeFilter === 'all'
+                ? mediaItems
+                : mediaItems.filter(item => item.type === activeFilter);
+
+            console.log('Total mediaItems:', mediaItems.length);
+            console.log('Filtered media:', filteredMedia.length);
+            console.log('Active filter:', activeFilter);
+
+            return (
+                <div className="min-h-screen bg-black text-white">
+                    <ImageCursor />
+                    <Navigation />
+                    <FloatingWatermark />
+                    
+                    {/* Hero Section */}
+                    <section className="pt-32 pb-20 px-4 bg-black">
+                        <div className="max-w-6xl mx-auto text-center">
+                            <h1 className="text-6xl font-black mb-8 spray-paint text-red-500 glitch-text" data-text="MEDIA ARCHIVE">
+                                MEDIA ARCHIVE
+                            </h1>
+                            <p className="text-xl font-bold mb-12 max-w-3xl mx-auto">
+                                Documenting the collapse of democracy, one photo at a time. 
+                                Because if we're going down, we're taking pictures.
+                            </p>
+                        </div>
+                    </section>
+
+                    {/* Filter Section */}
+                    <section className="py-8 px-4 bg-gray-900">
+                        <div className="max-w-6xl mx-auto">
+                            <div className="flex justify-center space-x-4">
+                                {['all', 'photo', 'video'].map((filter) => (
+                                    <button key={filter}
+                                            onClick={() => setActiveFilter(filter)}
+                                            className={`px-6 py-3 font-black brutalist-border transition-all duration-300 ${
+                                                activeFilter === filter 
+                                                    ? 'bg-red-600 text-white' 
+                                                    : 'bg-black text-gray-400 hover:text-white hover:bg-gray-800'
+                                            }`}>
+                                        {filter.toUpperCase()}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Media Grid */}
+                    <section className="py-20 px-4 bg-black">
+                        <div className="max-w-6xl mx-auto">
+                            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                {filteredMedia.map((media) => (
+                                    <div key={media.id} 
+                                         className="brutalist-border bg-gray-900 hover-glitch cursor-pointer transition-all duration-300 hover:bg-gray-800"
+                                         onClick={() => openModal(media)}>
+                                        <div className="relative">
+                                            {media.type === 'video' ? (
+                                                <div className="w-full h-48 bg-gray-800 flex items-center justify-center brutalist-border relative">
+                                                    <video className="w-full h-full object-cover" muted>
+                                                        <source src={media.videoUrl} type="video/mp4" />
+                                                    </video>
+                                                    <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50">
+                                                        <div className="text-white text-4xl">▶</div>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <img src={media.image} alt={media.title}
+                                                     className="w-full h-48 object-contain bg-gray-800"
+                                                     onError={(e) => {
+                                                         console.log('Image failed to load:', media.image);
+                                                         e.target.style.border = '2px solid red';
+                                                     }}
+                                                     onLoad={() => console.log('Image loaded:', media.image)} />
+                                            )}
+                                            <div className="absolute top-4 right-4">
+                                                <span className="bg-red-600 text-white px-2 py-1 text-xs font-black brutalist-border">
+                                                    {media.type.toUpperCase()}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="p-6">
+                                            <h3 className="text-xl font-black mb-2 text-red-500">{media.title}</h3>
+                                            <p className="text-sm font-bold text-gray-400 mb-2">{media.date}</p>
+                                            <p className="text-sm font-bold">{media.description.substring(0, 100)}...</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Media Modal */}
+                    <MediaModal 
+                        media={selectedMedia} 
+                        isOpen={isModalOpen} 
+                        onClose={closeModal} 
+                    />
+                </div>
+            );
+        };
+
+        // Render the app
+        ReactDOM.render(<MediaApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>

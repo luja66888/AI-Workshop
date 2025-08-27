@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Politics & Solutions - The Republic of Whatever</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap');
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: #000;
+            color: #fff;
+        }
+        
+        .glitch {
+            animation: glitch 2s infinite;
+        }
+        
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        
+        .glitch-text {
+            position: relative;
+        }
+        
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .glitch-text::before {
+            animation: glitch-1 0.5s infinite;
+            color: #ff0000;
+            z-index: -1;
+        }
+        
+        .glitch-text::after {
+            animation: glitch-2 0.5s infinite;
+            color: #00ff00;
+            z-index: -2;
+        }
+        
+        @keyframes glitch-1 {
+            0%, 14%, 15%, 49%, 50%, 99%, 100% {
+                transform: translate(0, 0);
+            }
+            15%, 49% {
+                transform: translate(-2px, -1px);
+            }
+        }
+        
+        @keyframes glitch-2 {
+            0%, 20%, 21%, 62%, 63%, 99%, 100% {
+                transform: translate(0, 0);
+            }
+            21%, 62% {
+                transform: translate(2px, 1px);
+            }
+        }
+        
+        .brutalist-border {
+            border: 3px solid #fff;
+            box-shadow: 5px 5px 0px #ff0000;
+        }
+        
+        .hover-glitch:hover {
+            animation: glitch 0.3s infinite;
+        }
+        
+        .spray-paint {
+            text-shadow: 2px 2px 4px rgba(255, 0, 0, 0.5);
+            filter: blur(0.5px);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #333;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, #ff0000, transparent);
+            animation: loading 2s infinite;
+        }
+        
+        @keyframes loading {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .modal-overlay {
+            z-index: 999999 !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+        }
+        
+        .modal-content {
+            position: relative !important;
+            z-index: 1000000 !important;
+        }
+
+        .floating-watermark {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            z-index: 100;
+            pointer-events: none;
+            transition: all 0.5s ease-in-out;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        .watermark-fade-in {
+            animation: watermarkFadeIn 1s ease-in-out;
+        }
+
+        .watermark-fade-out {
+            animation: watermarkFadeOut 1s ease-in-out;
+        }
+
+        @keyframes watermarkFadeIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 0.3; transform: scale(1); }
+        }
+
+        @keyframes watermarkFadeOut {
+            from { opacity: 0.3; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.5); }
+        }
+
+        /* Dynamic Image Cursor */
+        * {
+            cursor: none !important;
+        }
+
+        .image-cursor {
+            position: fixed;
+            width: 64px;
+            height: 64px;
+            pointer-events: none;
+            z-index: 9999999;
+            background-image: url('./images/coursernormal_whatever.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            transition: background-image 0.1s ease;
+        }
+
+        .image-cursor.clickable {
+            background-image: url('./images/courser_whatever.png');
+        }
+
+
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Dynamic Image Cursor Component
+        const ImageCursor = () => {
+            const [position, setPosition] = useState({ x: 0, y: 0 });
+            const [isClickable, setIsClickable] = useState(false);
+
+            useEffect(() => {
+                const updatePosition = (e) => {
+                    setPosition({ x: e.clientX, y: e.clientY });
+
+                    // Check if hovering over clickable elements
+                    const element = document.elementFromPoint(e.clientX, e.clientY);
+                    const clickableElements = ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'];
+                    const isClickableElement = element && (
+                        clickableElements.includes(element.tagName) ||
+                        element.onclick ||
+                        element.style.cursor === 'pointer' ||
+                        element.classList.contains('cursor-pointer') ||
+                        element.classList.contains('hover-glitch') ||
+                        element.classList.contains('brutalist-border')
+                    );
+
+                    setIsClickable(isClickableElement);
+                };
+
+                window.addEventListener('mousemove', updatePosition);
+
+                return () => {
+                    window.removeEventListener('mousemove', updatePosition);
+                };
+            }, []);
+
+            return (
+                <div
+                    className={`image-cursor ${isClickable ? 'clickable' : ''}`}
+                    style={{
+                        left: `${position.x}px`,
+                        top: `${position.y}px`,
+                        transform: 'translate(-50%, -50%)'
+                    }}
+                />
+            );
+        };
+
+        // Floating Watermark Component
+        const FloatingWatermark = () => {
+            const [watermarks, setWatermarks] = useState([]);
+            const [nextId, setNextId] = useState(0);
+
+            useEffect(() => {
+                const createWatermark = () => {
+                    // Only create if no watermarks exist
+                    if (watermarks.length > 0) return;
+
+                    const id = nextId;
+                    setNextId(prev => prev + 1);
+
+                    const newWatermark = {
+                        id,
+                        top: Math.random() * (window.innerHeight - 120) + 30,
+                        left: Math.random() * (window.innerWidth - 120) + 30,
+                        rotation: Math.random() * 360,
+                        scale: 1.0 + Math.random() * 0.6,
+                        opacity: 0.6 + Math.random() * 0.3,
+                    };
+
+                    setWatermarks([newWatermark]); // Only one watermark at a time
+
+                    // Remove watermark after 4 seconds
+                    setTimeout(() => {
+                        setWatermarks([]);
+                    }, 4000);
+                };
+
+                // Create watermark every 15 seconds
+                const interval = setInterval(() => {
+                    createWatermark();
+                }, 15000);
+
+                // Start the first watermark after 15 seconds
+                setTimeout(createWatermark, 15000);
+
+                return () => clearInterval(interval);
+            }, [watermarks.length, nextId]);
+
+            return (
+                <>
+                    {watermarks.map(watermark => (
+                        <img
+                            key={watermark.id}
+                            src="./images/watermark_whatever.png"
+                            alt=""
+                            className="floating-watermark watermark-fade-in"
+                            style={{
+                                top: `${watermark.top}px`,
+                                left: `${watermark.left}px`,
+                                transform: `rotate(${watermark.rotation}deg) scale(${watermark.scale})`,
+                                opacity: watermark.opacity,
+                            }}
+                        />
+                    ))}
+                </>
+            );
+        };
+
+        // Navigation Component
+        const Navigation = () => (
+            <nav className="fixed top-0 w-full bg-black bg-opacity-90 z-50 brutalist-border border-t-0 border-l-0 border-r-0">
+                <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+                    <a href="index.html" className="flex items-center space-x-3 text-2xl font-black text-red-500 hover-glitch">
+                        <img src="./images/logo_whatever.png" alt="Logo" className="h-8 w-auto" />
+                        <span>REPUBLIC OF WHATEVER</span>
+                    </a>
+                    <div className="flex space-x-6">
+                        <a href="index.html" className="font-black hover:text-red-500 transition-colors">HOME</a>
+                        <a href="media.html" className="font-black hover:text-red-500 transition-colors">MEDIA</a>
+                        <a href="politics.html" className="font-black text-red-500">POLITICS</a>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        // Comparison Card Component
+        const ComparisonCard = ({ solution, onClick }) => (
+            <div className="brutalist-border bg-gray-900 hover-glitch cursor-pointer transition-all duration-300 hover:bg-gray-800"
+                 onClick={onClick}>
+                <div className="p-6">
+                    <div className="flex justify-between items-center mb-6">
+                        <h3 className="text-3xl font-black text-red-500 spray-paint">{solution.title}</h3>
+                        <span className="bg-red-600 text-white px-3 py-1 text-sm font-black brutalist-border">
+                            {solution.category.toUpperCase()}
+                        </span>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-8">
+                        {/* Current System (Bad) */}
+                        <div className="bg-black p-6 brutalist-border">
+                            <div className="flex items-center mb-4">
+                                <span className="text-3xl mr-3">💀</span>
+                                <h4 className="text-xl font-black text-gray-400">NOW</h4>
+                            </div>
+                            <div className="space-y-3">
+                                {solution.currentProblems.map((problem, index) => (
+                                    <div key={index} className="flex items-start">
+                                        <span className="text-red-500 mr-3 mt-1 text-lg">✗</span>
+                                        <span className="font-bold text-gray-300">{problem}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Our Solution (Good) */}
+                        <div className="bg-black p-6 brutalist-border">
+                            <div className="flex items-center mb-4">
+                                <span className="text-3xl mr-3">⚡</span>
+                                <h4 className="text-xl font-black text-green-400">FIXED</h4>
+                            </div>
+                            <div className="space-y-3">
+                                {solution.benefits.map((benefit, index) => (
+                                    <div key={index} className="flex items-start">
+                                        <span className="text-green-500 mr-3 mt-1 text-lg">✓</span>
+                                        <span className="font-bold text-gray-300">{benefit}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mt-6 text-center">
+                        <p className="text-sm text-red-500 font-black">CLICK FOR HOW</p>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // Solution Modal Component (Simplified)
+        const SolutionModal = ({ solution, isOpen, onClose }) => {
+            if (!isOpen) return null;
+
+            return (
+                <div className="modal-overlay fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center p-4"
+                     onClick={onClose}>
+                    <div className="modal-content brutalist-border bg-gray-900 max-w-4xl w-full p-8 glitch max-h-[90vh] overflow-y-auto"
+                         onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-between items-start mb-6">
+                            <h2 className="text-3xl font-black text-red-500 spray-paint">{solution.title}</h2>
+                            <button onClick={onClose} className="text-white text-3xl font-black hover:text-red-500">×</button>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <h3 className="text-xl font-black mb-4 text-red-500">IMPLEMENTATION PLAN</h3>
+                                <div className="space-y-3">
+                                    {solution.steps.map((step, index) => (
+                                        <div key={index} className="bg-black p-3 brutalist-border">
+                                            <div className="flex items-start">
+                                                <span className="bg-red-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black mr-3 mt-1">
+                                                    {index + 1}
+                                                </span>
+                                                <span className="font-bold text-sm">{step}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 className="text-xl font-black mb-4 text-red-500">SUCCESS METRICS</h3>
+                                <div className="space-y-4">
+                                    {solution.metrics.map((metric, index) => (
+                                        <div key={index} className="bg-black p-3 brutalist-border">
+                                            <div className="flex justify-between mb-2">
+                                                <span className="font-bold text-sm">{metric.name}</span>
+                                                <span className="font-black text-green-400">{metric.value}</span>
+                                            </div>
+                                            <div className="w-full bg-gray-700 h-3 brutalist-border">
+                                                <div className="bg-green-500 h-full transition-all duration-500"
+                                                     style={{width: `${metric.percentage}%`}}>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="mt-6 bg-black p-4 brutalist-border">
+                                    <h4 className="font-black text-red-500 mb-2">TIMELINE</h4>
+                                    <p className="font-bold text-sm">{solution.timeline}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Main Politics App Component
+        const PoliticsApp = () => {
+            const [selectedSolution, setSelectedSolution] = useState(null);
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [activeCategory, setActiveCategory] = useState('all');
+
+            const solutions = [
+                {
+                    id: 1,
+                    category: 'governance',
+                    title: 'AI DEMOCRACY',
+                    currentProblems: [
+                        'Politicians lie constantly',
+                        'Money buys votes',
+                        'Promises never kept',
+                        'Endless campaigns'
+                    ],
+                    benefits: [
+                        'AI can\'t be bribed',
+                        'Decisions based on facts',
+                        'Citizens vote directly',
+                        'No more campaigns'
+                    ],
+                    steps: [
+                        'Deploy AI governance system trained on successful policies',
+                        'Launch citizen voting app with blockchain verification',
+                        'Establish AI ethics oversight board',
+                        'Phase out human politicians over 4 years',
+                        'Celebrate the end of campaign ads forever'
+                    ],
+                    metrics: [
+                        { name: 'Corruption Reduction', value: '97%', percentage: 97 },
+                        { name: 'Policy Efficiency', value: '89%', percentage: 89 },
+                        { name: 'Citizen Satisfaction', value: '73%', percentage: 73 },
+                        { name: 'Campaign Ad Elimination', value: '100%', percentage: 100 }
+                    ],
+                    timeline: 'Full implementation within 4 years. Beta testing starts immediately.'
+                },
+                {
+                    id: 2,
+                    category: 'economy',
+                    title: 'BASIC INCOME',
+                    currentProblems: [
+                        'Rich get richer',
+                        'Jobs don\'t pay enough',
+                        'Work = stress',
+                        'Money is fake'
+                    ],
+                    benefits: [
+                        'Everyone gets money',
+                        'Work is optional',
+                        'Less stress',
+                        'Real currency'
+                    ],
+                    steps: [
+                        'Launch WhateCoin blockchain with despair-based valuation',
+                        'Establish Survival Skill Assessment Centers',
+                        'Distribute monthly UBI based on preparedness',
+                        'Phase out wage slavery for essential work only',
+                        'Watch society function without work stress'
+                    ],
+                    metrics: [
+                        { name: 'Stress Reduction', value: '84%', percentage: 84 },
+                        { name: 'Survival Skills', value: '67%', percentage: 67 },
+                        { name: 'Life Satisfaction', value: '91%', percentage: 91 },
+                        { name: 'Existential Dread', value: '23%', percentage: 23 }
+                    ],
+                    timeline: 'Pilot program in 6 months. Full rollout within 2 years.'
+                },
+                {
+                    id: 3,
+                    category: 'education',
+                    title: 'REAL EDUCATION',
+                    currentProblems: [
+                        'Outdated curriculum',
+                        'No life skills',
+                        'Massive debt',
+                        'Unprepared graduates'
+                    ],
+                    benefits: [
+                        'Practical skills',
+                        'Free for everyone',
+                        'Critical thinking',
+                        'Ready for reality'
+                    ],
+                    steps: [
+                        'Eliminate standardized testing completely',
+                        'Mandatory courses: BS Detection, Emotional Intelligence, Survival',
+                        'AI tutors provide personalized learning',
+                        'Free education funded by cutting administrative bloat',
+                        'Graduation requires real-world simulation pass'
+                    ],
+                    metrics: [
+                        { name: 'Critical Thinking', value: '78%', percentage: 78 },
+                        { name: 'Life Skills Mastery', value: '85%', percentage: 85 },
+                        { name: 'Student Debt', value: '0%', percentage: 0 },
+                        { name: 'BS Detection Rate', value: '92%', percentage: 92 }
+                    ],
+                    timeline: 'Curriculum overhaul begins now. Full implementation in 3 years.'
+                },
+                {
+                    id: 4,
+                    category: 'environment',
+                    title: 'CLIMATE READY',
+                    currentProblems: [
+                        'Politicians debate',
+                        'Infrastructure failing',
+                        'Food systems broken',
+                        'No refugee plan'
+                    ],
+                    benefits: [
+                        'Climate-proof cities',
+                        'Vertical farms',
+                        'Refugee programs',
+                        'AI emergency response'
+                    ],
+                    steps: [
+                        'Massive investment in adaptation technology',
+                        'Build climate-resilient infrastructure everywhere',
+                        'Develop vertical farming and lab-grown food',
+                        'Create climate refugee integration programs',
+                        'Deploy AI emergency response systems'
+                    ],
+                    metrics: [
+                        { name: 'Adaptation Readiness', value: '45%', percentage: 45 },
+                        { name: 'Food Security', value: '67%', percentage: 67 },
+                        { name: 'Infrastructure Resilience', value: '52%', percentage: 52 },
+                        { name: 'Emergency Response', value: '78%', percentage: 78 }
+                    ],
+                    timeline: 'Emergency measures start now. Full infrastructure within 10 years.'
+                },
+                {
+                    id: 5,
+                    category: 'healthcare',
+                    title: 'AI HEALTHCARE',
+                    currentProblems: [
+                        'Healthcare bankrupts you',
+                        'Treatment over prevention',
+                        'Insurance blocks care',
+                        'Late diagnosis kills'
+                    ],
+                    benefits: [
+                        'Free for everyone',
+                        'AI early detection',
+                        'Prevention first',
+                        'No insurance'
+                    ],
+                    steps: [
+                        'Deploy AI diagnostic systems everywhere',
+                        'Mandatory health monitoring for early detection',
+                        'Free preventive care for all citizens',
+                        'Eliminate health insurance bureaucracy completely',
+                        'Focus research on prevention, not profit'
+                    ],
+                    metrics: [
+                        { name: 'Early Detection Rate', value: '89%', percentage: 89 },
+                        { name: 'Healthcare Access', value: '100%', percentage: 100 },
+                        { name: 'Preventable Deaths', value: '12%', percentage: 12 },
+                        { name: 'Medical Bankruptcy', value: '0%', percentage: 0 }
+                    ],
+                    timeline: 'AI rollout in 1 year. Full system operational in 5 years.'
+                },
+                {
+                    id: 6,
+                    category: 'justice',
+                    title: 'AI JUSTICE',
+                    currentProblems: [
+                        'Rich get better justice',
+                        'Racial bias',
+                        'Prisons make criminals',
+                        'Victims ignored'
+                    ],
+                    benefits: [
+                        'Unbiased rulings',
+                        'Rehabilitation focus',
+                        'Victims get justice',
+                        'Wealth doesn\'t matter'
+                    ],
+                    steps: [
+                        'Implement AI judges for unbiased rulings',
+                        'Replace prisons with rehabilitation centers',
+                        'Establish restorative justice programs',
+                        'Eliminate cash bail system completely',
+                        'Address crime root causes, not symptoms'
+                    ],
+                    metrics: [
+                        { name: 'Bias Reduction', value: '94%', percentage: 94 },
+                        { name: 'Recidivism Rate', value: '15%', percentage: 15 },
+                        { name: 'Case Processing Speed', value: '87%', percentage: 87 },
+                        { name: 'Victim Satisfaction', value: '76%', percentage: 76 }
+                    ],
+                    timeline: 'Pilot programs in 6 months. Full system in 7 years.'
+                }
+            ];
+
+            const openModal = (solution) => {
+                setSelectedSolution(solution);
+                setIsModalOpen(true);
+            };
+
+            const closeModal = () => {
+                setIsModalOpen(false);
+                setSelectedSolution(null);
+            };
+
+            const categories = ['all', 'governance', 'economy', 'education', 'environment', 'healthcare', 'justice'];
+            
+            const filteredSolutions = activeCategory === 'all' 
+                ? solutions 
+                : solutions.filter(solution => solution.category === activeCategory);
+
+            return (
+                <div className="min-h-screen bg-black text-white">
+                    <ImageCursor />
+                    <Navigation />
+                    <FloatingWatermark />
+                    
+                    {/* Hero Section */}
+                    <section className="pt-32 pb-20 px-4 bg-black">
+                        <div className="max-w-6xl mx-auto text-center">
+                            <h1 className="text-6xl font-black mb-8 spray-paint text-red-500 glitch-text" data-text="SOLUTIONS">
+                                SOLUTIONS
+                            </h1>
+                            <p className="text-2xl font-bold mb-12 max-w-2xl mx-auto">
+                                Real fixes for broken systems. No BS.
+                            </p>
+                        </div>
+                    </section>
+
+                    {/* Category Filter */}
+                    <section className="py-8 px-4 bg-gray-900">
+                        <div className="max-w-6xl mx-auto">
+                            <div className="flex flex-wrap justify-center gap-4">
+                                {categories.map((category) => (
+                                    <button key={category}
+                                            onClick={() => setActiveCategory(category)}
+                                            className={`px-4 py-2 font-black brutalist-border transition-all duration-300 ${
+                                                activeCategory === category 
+                                                    ? 'bg-red-600 text-white' 
+                                                    : 'bg-black text-gray-400 hover:text-white hover:bg-gray-800'
+                                            }`}>
+                                        {category.toUpperCase()}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Solutions Grid */}
+                    <section className="py-20 px-4 bg-black">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="space-y-8">
+                                {filteredSolutions.map((solution) => (
+                                    <ComparisonCard
+                                        key={solution.id}
+                                        solution={solution}
+                                        onClick={() => openModal(solution)}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Call to Action */}
+                    <section className="py-20 px-4 bg-gray-900">
+                        <div className="max-w-4xl mx-auto text-center">
+                            <h2 className="text-5xl font-black mb-8 spray-paint text-red-500">READY?</h2>
+                            <p className="text-2xl font-bold mb-8">
+                                These solutions work. We just need to try them.
+                            </p>
+                            <a href="index.html"
+                               className="bg-red-600 hover:bg-red-700 text-white font-black text-2xl px-12 py-4 rounded-lg brutalist-border hover-glitch transition-all duration-300 inline-block">
+                                JOIN NOW
+                            </a>
+                        </div>
+                    </section>
+
+                    {/* Solution Modal */}
+                    <SolutionModal 
+                        solution={selectedSolution} 
+                        isOpen={isModalOpen} 
+                        onClose={closeModal} 
+                    />
+                </div>
+            );
+        };
+
+        // Render the app
+        ReactDOM.render(<PoliticsApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>

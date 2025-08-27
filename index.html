@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Republic of Whatever</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap');
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: #000;
+            color: #fff;
+        }
+
+        .glitch {
+            animation: glitch 2s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        .glitch-text {
+            position: relative;
+        }
+
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch-text::before {
+            animation: glitch-1 0.5s infinite;
+            color: #ff0000;
+            z-index: -1;
+        }
+
+        .glitch-text::after {
+            animation: glitch-2 0.5s infinite;
+            color: #00ff00;
+            z-index: -2;
+        }
+
+        @keyframes glitch-1 {
+            0%, 14%, 15%, 49%, 50%, 99%, 100% {
+                transform: translate(0, 0);
+            }
+            15%, 49% {
+                transform: translate(-2px, -1px);
+            }
+        }
+
+        @keyframes glitch-2 {
+            0%, 20%, 21%, 62%, 63%, 99%, 100% {
+                transform: translate(0, 0);
+            }
+            21%, 62% {
+                transform: translate(2px, 1px);
+            }
+        }
+
+        .loading-bar {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loading-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, #ff0000, transparent);
+            animation: loading 2s infinite;
+        }
+
+        @keyframes loading {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .brutalist-border {
+            border: 3px solid #fff;
+            box-shadow: 5px 5px 0px #ff0000;
+        }
+
+        .hover-glitch:hover {
+            animation: glitch 0.3s infinite;
+        }
+
+        .spray-paint {
+            text-shadow: 2px 2px 4px rgba(255, 0, 0, 0.5);
+            filter: blur(0.5px);
+        }
+
+        .modal-overlay {
+            z-index: 999999 !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+        }
+
+        .modal-content {
+            position: relative !important;
+            z-index: 1000000 !important;
+        }
+
+        .floating-watermark {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            z-index: 100;
+            pointer-events: none;
+            transition: all 0.5s ease-in-out;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        .watermark-fade-in {
+            animation: watermarkFadeIn 1s ease-in-out;
+        }
+
+        .watermark-fade-out {
+            animation: watermarkFadeOut 1s ease-in-out;
+        }
+
+        @keyframes watermarkFadeIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 0.3; transform: scale(1); }
+        }
+
+        @keyframes watermarkFadeOut {
+            from { opacity: 0.3; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.5); }
+        }
+
+        /* Dynamic Image Cursor */
+        * {
+            cursor: none !important;
+        }
+
+        .image-cursor {
+            position: fixed;
+            width: 64px;
+            height: 64px;
+            pointer-events: none;
+            z-index: 9999999;
+            background-image: url('./images/coursernormal_whatever.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            transition: background-image 0.1s ease;
+        }
+
+        .image-cursor.clickable {
+            background-image: url('./images/courser_whatever.png');
+        }
+
+
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+
+
+        // Dynamic Image Cursor Component
+        const ImageCursor = () => {
+            const [position, setPosition] = useState({ x: 0, y: 0 });
+            const [isClickable, setIsClickable] = useState(false);
+
+            useEffect(() => {
+                const updatePosition = (e) => {
+                    setPosition({ x: e.clientX, y: e.clientY });
+
+                    // Check if hovering over clickable elements
+                    const element = document.elementFromPoint(e.clientX, e.clientY);
+                    const clickableElements = ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'];
+                    const isClickableElement = element && (
+                        clickableElements.includes(element.tagName) ||
+                        element.onclick ||
+                        element.style.cursor === 'pointer' ||
+                        element.classList.contains('cursor-pointer') ||
+                        element.classList.contains('hover-glitch') ||
+                        element.classList.contains('brutalist-border')
+                    );
+
+                    setIsClickable(isClickableElement);
+                };
+
+                window.addEventListener('mousemove', updatePosition);
+
+                return () => {
+                    window.removeEventListener('mousemove', updatePosition);
+                };
+            }, []);
+
+            return (
+                <div
+                    className={`image-cursor ${isClickable ? 'clickable' : ''}`}
+                    style={{
+                        left: `${position.x}px`,
+                        top: `${position.y}px`,
+                        transform: 'translate(-50%, -50%)'
+                    }}
+                />
+            );
+        };
+
+        // Floating Watermark Component
+        const FloatingWatermark = () => {
+            const [watermarks, setWatermarks] = useState([]);
+            const [nextId, setNextId] = useState(0);
+
+            useEffect(() => {
+                const createWatermark = () => {
+                    // Only create if no watermarks exist
+                    if (watermarks.length > 0) return;
+
+                    const id = nextId;
+                    setNextId(prev => prev + 1);
+
+                    const newWatermark = {
+                        id,
+                        top: Math.random() * (window.innerHeight - 120) + 30,
+                        left: Math.random() * (window.innerWidth - 120) + 30,
+                        rotation: Math.random() * 360,
+                        scale: 1.0 + Math.random() * 0.6, // 1.0 to 1.6
+                        opacity: 0.6 + Math.random() * 0.3, // 0.6 to 0.9
+                    };
+
+                    setWatermarks([newWatermark]); // Only one watermark at a time
+
+                    // Remove watermark after 4 seconds
+                    setTimeout(() => {
+                        setWatermarks([]);
+                    }, 4000);
+                };
+
+                // Create watermark every 15 seconds
+                const interval = setInterval(() => {
+                    createWatermark();
+                }, 15000);
+
+                // Start the first watermark after 15 seconds
+                setTimeout(createWatermark, 15000);
+
+                return () => clearInterval(interval);
+            }, [watermarks.length, nextId]);
+
+            return (
+                <>
+                    {watermarks.map(watermark => (
+                        <img
+                            key={watermark.id}
+                            src="./images/watermark_whatever.png"
+                            alt=""
+                            className="floating-watermark watermark-fade-in"
+                            style={{
+                                top: `${watermark.top}px`,
+                                left: `${watermark.left}px`,
+                                transform: `rotate(${watermark.rotation}deg) scale(${watermark.scale})`,
+                                opacity: watermark.opacity,
+                            }}
+                        />
+                    ))}
+                </>
+            );
+        };
+
+        // Navigation Component
+        const Navigation = () => (
+            <nav className="fixed top-0 w-full bg-black bg-opacity-90 z-50 brutalist-border border-t-0 border-l-0 border-r-0">
+                <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+                    <a href="index.html" className="flex items-center space-x-3 text-2xl font-black text-red-500 hover-glitch">
+                        <img src="./images/logo_whatever.png" alt="Logo" className="h-8 w-auto" />
+                        <span>REPUBLIC OF WHATEVER</span>
+                    </a>
+                    <div className="flex space-x-6">
+                        <a href="index.html" className="font-black text-red-500">HOME</a>
+                        <a href="media.html" className="font-black hover:text-red-500 transition-colors">MEDIA</a>
+                        <a href="politics.html" className="font-black hover:text-red-500 transition-colors">POLITICS</a>
+                    </div>
+                </div>
+            </nav>
+        );
+        const { useState, useEffect } = React;
+
+        // SVG Flag Component
+        const BurningChairFlag = () => (
+            <svg width="200" height="120" viewBox="0 0 200 120" className="mx-auto">
+                {/* Chair */}
+                <rect x="70" y="40" width="60" height="40" fill="white" stroke="white" strokeWidth="2"/>
+                <rect x="65" y="80" width="5" height="30" fill="white"/>
+                <rect x="75" y="80" width="5" height="30" fill="white"/>
+                <rect x="120" y="80" width="5" height="30" fill="white"/>
+                <rect x="130" y="80" width="5" height="30" fill="white"/>
+                <rect x="70" y="35" width="60" height="10" fill="white"/>
+
+                {/* Fire */}
+                <path d="M60 40 Q65 20 70 40 Q75 15 80 40 Q85 25 90 40 Q95 10 100 40 Q105 20 110 40 Q115 15 120 40 Q125 25 130 40 Q135 20 140 40"
+                      fill="#ff0000" className="glitch"/>
+                <path d="M65 45 Q70 30 75 45 Q80 25 85 45 Q90 35 95 45 Q100 20 105 45 Q110 30 115 45 Q120 25 125 45 Q130 35 135 45"
+                      fill="#ff4444" className="glitch"/>
+            </svg>
+        );
+
+        // Rotating Slogans Component
+        const RotatingSlogans = () => {
+            const slogans = [
+                "When everything burns, we bring the marshmallows.",
+                "America is dead. Long live Whatever.",
+                "Whatever Forever."
+            ];
+
+            const [currentSlogan, setCurrentSlogan] = useState(0);
+
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    setCurrentSlogan((prev) => (prev + 1) % slogans.length);
+                }, 3000);
+                return () => clearInterval(interval);
+            }, []);
+
+            return (
+                <h1 className="text-4xl md:text-6xl font-black text-center mb-8 min-h-[120px] flex items-center justify-center">
+                    <span className="glitch-text" data-text={slogans[currentSlogan]}>
+                        {slogans[currentSlogan]}
+                    </span>
+                </h1>
+            );
+        };
+
+        // Join Collapse Modal Component
+        const JoinCollapseModal = ({ isOpen, onClose }) => {
+            const [currentStep, setCurrentStep] = useState(1);
+            const [formData, setFormData] = useState({
+                name: '',
+                despairLevel: 50,
+                lastHope: '',
+                survivalSkill: '',
+                acceptsTerms: false
+            });
+            const [isProcessing, setIsProcessing] = useState(false);
+            const [applicationStatus, setApplicationStatus] = useState('');
+
+            const totalSteps = 5;
+
+            const nextStep = () => {
+                if (currentStep < totalSteps) {
+                    setCurrentStep(currentStep + 1);
+                }
+            };
+
+            const prevStep = () => {
+                if (currentStep > 1) {
+                    setCurrentStep(currentStep - 1);
+                }
+            };
+
+            const submitApplication = () => {
+                setIsProcessing(true);
+                setTimeout(() => {
+                    const rejectionReasons = [
+                        "Too much hope detected. Please lose more faith and reapply.",
+                        "Survival skills insufficient. Learn to make fire from despair.",
+                        "Application rejected. You still believe in democracy.",
+                        "Denied. Your cynicism levels are below minimum requirements.",
+                        "Rejected. You haven't given up on humanity enough."
+                    ];
+                    const randomRejection = rejectionReasons[Math.floor(Math.random() * rejectionReasons.length)];
+                    setApplicationStatus(randomRejection);
+                    setIsProcessing(false);
+                }, 2000);
+            };
+
+            const resetForm = () => {
+                setCurrentStep(1);
+                setFormData({
+                    name: '',
+                    despairLevel: 50,
+                    lastHope: '',
+                    survivalSkill: '',
+                    acceptsTerms: false
+                });
+                setApplicationStatus('');
+                setIsProcessing(false);
+            };
+
+            if (!isOpen) return null;
+
+            return (
+                <div className="modal-overlay fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center p-4"
+                     onClick={onClose}>
+                    <div className="modal-content brutalist-border bg-gray-900 max-w-2xl w-full p-8 glitch max-h-[90vh] overflow-y-auto"
+                         onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-between items-start mb-6">
+                            <h2 className="text-3xl font-black text-red-500 spray-paint">JOIN THE COLLAPSE</h2>
+                            <button onClick={onClose} className="text-white text-3xl font-black hover:text-red-500">×</button>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="mb-8">
+                            <div className="flex justify-between text-sm font-black mb-2">
+                                <span>STEP {currentStep} OF {totalSteps}</span>
+                                <span>{Math.round((currentStep / totalSteps) * 100)}% COMPLETE</span>
+                            </div>
+                            <div className="w-full bg-gray-700 h-4 brutalist-border">
+                                <div className="bg-red-600 h-full transition-all duration-500"
+                                     style={{width: `${(currentStep / totalSteps) * 100}%`}}>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Step Content */}
+                        {currentStep === 1 && (
+                            <div className="text-center">
+                                <h3 className="text-2xl font-black mb-6 text-red-500">WELCOME TO THE END</h3>
+                                <p className="font-bold mb-6">
+                                    Congratulations on giving up! You've taken the first step toward joining
+                                    the Republic of Whatever. Please complete our rigorous application process.
+                                </p>
+                                <div className="bg-black p-4 brutalist-border mb-6">
+                                    <p className="text-sm font-bold text-red-400">
+                                        ⚠️ WARNING: Side effects may include existential dread, loss of faith in democracy,
+                                        spontaneous combustion, and an overwhelming urge to burn marshmallows.
+                                    </p>
+                                </div>
+                                <button onClick={nextStep}
+                                        className="bg-red-600 hover:bg-red-700 text-white font-black px-8 py-3 rounded-lg brutalist-border hover-glitch">
+                                    I ACCEPT MY DOOM
+                                </button>
+                            </div>
+                        )}
+
+                        {currentStep === 2 && (
+                            <div>
+                                <h3 className="text-2xl font-black mb-6 text-red-500">PERSONAL INFORMATION</h3>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block font-black mb-2">NAME (or what's left of your identity):</label>
+                                        <input type="text"
+                                               value={formData.name}
+                                               onChange={(e) => setFormData({...formData, name: e.target.value})}
+                                               className="w-full p-3 bg-black text-white brutalist-border font-bold"
+                                               placeholder="John Doe (formerly hopeful citizen)" />
+                                    </div>
+                                    <div>
+                                        <label className="block font-black mb-2">CURRENT DESPAIR LEVEL: {formData.despairLevel}%</label>
+                                        <input type="range"
+                                               min="0" max="100"
+                                               value={formData.despairLevel}
+                                               onChange={(e) => setFormData({...formData, despairLevel: e.target.value})}
+                                               className="w-full" />
+                                        <div className="text-sm text-gray-400 mt-1">
+                                            {formData.despairLevel < 30 && "Still too optimistic"}
+                                            {formData.despairLevel >= 30 && formData.despairLevel < 70 && "Getting there"}
+                                            {formData.despairLevel >= 70 && "Perfect candidate material"}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="flex justify-between mt-6">
+                                    <button onClick={prevStep}
+                                            className="bg-gray-600 hover:bg-gray-700 text-white font-black px-6 py-3 rounded-lg brutalist-border">
+                                        BACK
+                                    </button>
+                                    <button onClick={nextStep}
+                                            disabled={!formData.name || formData.despairLevel < 30}
+                                            className="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-3 rounded-lg brutalist-border disabled:opacity-50">
+                                        CONTINUE DESCENT
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {currentStep === 3 && (
+                            <div>
+                                <h3 className="text-2xl font-black mb-6 text-red-500">PSYCHOLOGICAL EVALUATION</h3>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block font-black mb-2">What was your last remaining hope?</label>
+                                        <textarea value={formData.lastHope}
+                                                  onChange={(e) => setFormData({...formData, lastHope: e.target.value})}
+                                                  className="w-full p-3 bg-black text-white brutalist-border font-bold h-24"
+                                                  placeholder="Democracy, humanity, a decent cup of coffee..." />
+                                    </div>
+                                    <div>
+                                        <label className="block font-black mb-2">Choose your post-apocalyptic survival skill:</label>
+                                        <select value={formData.survivalSkill}
+                                                onChange={(e) => setFormData({...formData, survivalSkill: e.target.value})}
+                                                className="w-full p-3 bg-black text-white brutalist-border font-bold">
+                                            <option value="">Select your doom specialty</option>
+                                            <option value="marshmallow-roasting">Professional Marshmallow Roasting</option>
+                                            <option value="sarcasm-weaponization">Weaponized Sarcasm</option>
+                                            <option value="bureaucracy-burning">Bureaucracy Incineration</option>
+                                            <option value="hope-crushing">Industrial Hope Crushing</option>
+                                            <option value="ai-whispering">AI Whispering</option>
+                                            <option value="chainsaw-diplomacy">Chainsaw Diplomacy</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div className="flex justify-between mt-6">
+                                    <button onClick={prevStep}
+                                            className="bg-gray-600 hover:bg-gray-700 text-white font-black px-6 py-3 rounded-lg brutalist-border">
+                                        BACK
+                                    </button>
+                                    <button onClick={nextStep}
+                                            disabled={!formData.lastHope || !formData.survivalSkill}
+                                            className="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-3 rounded-lg brutalist-border disabled:opacity-50">
+                                        EMBRACE CHAOS
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {currentStep === 4 && (
+                            <div>
+                                <h3 className="text-2xl font-black mb-6 text-red-500">TERMS & CONDITIONS</h3>
+                                <div className="bg-black p-4 brutalist-border mb-6 h-48 overflow-y-auto">
+                                    <div className="text-sm font-bold space-y-2">
+                                        <p>By joining the Republic of Whatever, you agree to:</p>
+                                        <p>• Abandon all hope (ye who enter here)</p>
+                                        <p>• Accept that democracy was a nice experiment that failed</p>
+                                        <p>• Acknowledge that AI overlords might actually be an improvement</p>
+                                        <p>• Understand that "Whatever" is both our motto and our governing philosophy</p>
+                                        <p>• Agree to mandatory marshmallow consumption during all government fires</p>
+                                        <p>• Accept that your vote will be processed by an algorithm trained on Twitter data</p>
+                                        <p>• Waive your right to complain when everything inevitably goes wrong</p>
+                                        <p>• Understand that customer service is permanently out of order</p>
+                                        <p>• Accept that the Constitution has been replaced with a README.md file</p>
+                                        <p>• Agree that all disputes will be settled by chainsaw duel</p>
+                                        <p className="text-red-400">WARNING: Side effects include existential dread, spontaneous combustion, and an irresistible urge to say "I told you so."</p>
+                                    </div>
+                                </div>
+                                <div className="mb-6">
+                                    <label className="flex items-center space-x-3 cursor-pointer">
+                                        <input type="checkbox"
+                                               checked={formData.acceptsTerms}
+                                               onChange={(e) => setFormData({...formData, acceptsTerms: e.target.checked})}
+                                               className="w-5 h-5" />
+                                        <span className="font-black">I have read and accept these terms (or given up trying to understand them)</span>
+                                    </label>
+                                </div>
+                                <div className="flex justify-between">
+                                    <button onClick={prevStep}
+                                            className="bg-gray-600 hover:bg-gray-700 text-white font-black px-6 py-3 rounded-lg brutalist-border">
+                                        BACK
+                                    </button>
+                                    <button onClick={nextStep}
+                                            disabled={!formData.acceptsTerms}
+                                            className="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-3 rounded-lg brutalist-border disabled:opacity-50">
+                                        SEAL MY FATE
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {currentStep === 5 && (
+                            <div className="text-center">
+                                <h3 className="text-2xl font-black mb-6 text-red-500">FINAL SUBMISSION</h3>
+                                {!applicationStatus && !isProcessing && (
+                                    <div>
+                                        <p className="font-bold mb-6">
+                                            You are about to submit your application to join the Republic of Whatever.
+                                            There is no going back. Democracy dies here.
+                                        </p>
+                                        <div className="bg-black p-4 brutalist-border mb-6">
+                                            <h4 className="font-black text-red-500 mb-2">APPLICATION SUMMARY:</h4>
+                                            <p className="text-sm font-bold">Name: {formData.name}</p>
+                                            <p className="text-sm font-bold">Despair Level: {formData.despairLevel}%</p>
+                                            <p className="text-sm font-bold">Last Hope: {formData.lastHope}</p>
+                                            <p className="text-sm font-bold">Survival Skill: {formData.survivalSkill}</p>
+                                        </div>
+                                        <button onClick={submitApplication}
+                                                className="bg-red-600 hover:bg-red-700 text-white font-black px-8 py-4 rounded-lg brutalist-border hover-glitch text-xl">
+                                            SUBMIT TO THE VOID
+                                        </button>
+                                    </div>
+                                )}
+
+                                {isProcessing && (
+                                    <div>
+                                        <div className="text-6xl mb-4 glitch">⚡</div>
+                                        <p className="font-black text-xl mb-4">PROCESSING APPLICATION...</p>
+                                        <p className="font-bold">Our AI overlords are reviewing your submission...</p>
+                                    </div>
+                                )}
+
+                                {applicationStatus && (
+                                    <div>
+                                        <div className="text-6xl mb-4">❌</div>
+                                        <h4 className="font-black text-xl mb-4 text-red-500">APPLICATION REJECTED</h4>
+                                        <div className="bg-black p-4 brutalist-border mb-6">
+                                            <p className="font-bold text-red-400">{applicationStatus}</p>
+                                        </div>
+                                        <button onClick={resetForm}
+                                                className="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-3 rounded-lg brutalist-border hover-glitch">
+                                            TRY AGAIN (IF YOU DARE)
+                                        </button>
+                                    </div>
+                                )}
+
+                                {applicationStatus && (
+                                    <div className="flex justify-center mt-4">
+                                        <button onClick={prevStep}
+                                                className="bg-gray-600 hover:bg-gray-700 text-white font-black px-6 py-3 rounded-lg brutalist-border">
+                                            BACK TO DESPAIR
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Candidate Modal Component
+        const CandidateModal = ({ candidate, isOpen, onClose }) => {
+            const [corruptionLevel, setCorruptionLevel] = useState(0);
+            const [isGeneratingLie, setIsGeneratingLie] = useState(false);
+            const [currentLie, setCurrentLie] = useState('');
+
+            const generateLie = () => {
+                setIsGeneratingLie(true);
+                const lies = candidate.lies || [];
+                setTimeout(() => {
+                    const randomLie = lies[Math.floor(Math.random() * lies.length)];
+                    setCurrentLie(randomLie);
+                    setCorruptionLevel(prev => Math.min(prev + 10, 100));
+                    setIsGeneratingLie(false);
+                }, 1000);
+            };
+
+            if (!isOpen) return null;
+
+            return (
+                <div className="modal-overlay fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-4"
+                     onClick={onClose}>
+                    <div className="modal-content brutalist-border bg-gray-900 max-w-4xl w-full p-8 glitch max-h-[90vh] overflow-y-auto"
+                         onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-between items-start mb-6">
+                            <h2 className="text-3xl font-black text-red-500 spray-paint">{candidate.name}</h2>
+                            <button onClick={onClose} className="text-white text-3xl font-black hover:text-red-500">×</button>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <img src={candidate.image} alt={candidate.name}
+                                     className="w-full h-80 object-contain brutalist-border mb-6 bg-gray-800" />
+
+                                {/* Corruption Meter */}
+                                <div className="mb-6">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">CORRUPTION METER</h3>
+                                    <div className="w-full bg-gray-700 h-6 brutalist-border">
+                                        <div className="bg-red-600 h-full transition-all duration-500 flex items-center justify-center text-xs font-black"
+                                             style={{width: `${corruptionLevel}%`}}>
+                                            {corruptionLevel}%
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Lie Generator */}
+                                <div className="text-center">
+                                    <button onClick={generateLie}
+                                            disabled={isGeneratingLie}
+                                            className="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-3 rounded-lg brutalist-border hover-glitch disabled:opacity-50">
+                                        {isGeneratingLie ? 'GENERATING LIE...' : 'GENERATE CAMPAIGN LIE'}
+                                    </button>
+                                    {currentLie && (
+                                        <div className="mt-4 p-4 bg-black brutalist-border">
+                                            <p className="text-sm font-bold italic text-red-400">"{currentLie}"</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div>
+                                <div className="mb-6">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">POSITION</h3>
+                                    <p className="font-bold text-lg">{candidate.position}</p>
+                                </div>
+
+                                <div className="mb-6">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">SIGNATURE QUOTE</h3>
+                                    <blockquote className="text-lg font-bold italic border-l-4 border-red-500 pl-4">
+                                        "{candidate.quote}"
+                                    </blockquote>
+                                </div>
+
+                                <div className="mb-6">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">BACKGROUND</h3>
+                                    <p className="font-bold mb-4">{candidate.background}</p>
+                                </div>
+
+                                <div className="mb-6">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">KEY POLICIES</h3>
+                                    <ul className="space-y-2">
+                                        {candidate.policies.map((policy, index) => (
+                                            <li key={index} className="font-bold flex items-start">
+                                                <span className="text-red-500 mr-2 mt-1">▶</span>
+                                                <span>{policy}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+
+                                <div className="mb-6">
+                                    <h3 className="text-xl font-black mb-2 text-red-500">QUALIFICATIONS</h3>
+                                    <ul className="space-y-1">
+                                        {candidate.qualifications.map((qual, index) => (
+                                            <li key={index} className="font-bold text-sm">
+                                                <span className="text-gray-400">•</span> {qual}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+
+                                <div>
+                                    <h3 className="text-xl font-black mb-2 text-red-500">CAMPAIGN PROMISES</h3>
+                                    <div className="text-xs text-gray-400 italic">
+                                        *Promises not guaranteed. Side effects may include: existential dread,
+                                        loss of faith in democracy, and spontaneous combustion.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Product Modal Component
+        const ProductModal = ({ product, isOpen, onClose }) => {
+            if (!isOpen) return null;
+
+            return (
+                <div className="modal-overlay fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center p-4"
+                     onClick={onClose}>
+                    <div className="modal-content brutalist-border bg-gray-900 max-w-2xl w-full p-8 glitch max-h-[90vh] overflow-y-auto"
+                         onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-between items-start mb-6">
+                            <h2 className="text-3xl font-black text-red-500 spray-paint">{product.name}</h2>
+                            <button onClick={onClose} className="text-white text-3xl font-black hover:text-red-500">×</button>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-6">
+                            <div>
+                                <img src={product.image} alt={product.name}
+                                     className="w-full h-64 object-cover brutalist-border mb-4" />
+                                <div className="text-center">
+                                    <p className="text-2xl font-black text-red-500">{product.price}</p>
+                                    <button className="bg-red-600 hover:bg-red-700 text-white font-black px-6 py-3 rounded-lg mt-4 brutalist-border hover-glitch">
+                                        ADD TO CART
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 className="text-xl font-black mb-4 text-red-500">DESCRIPTION</h3>
+                                <p className="font-bold mb-4">{product.description}</p>
+
+                                <h3 className="text-xl font-black mb-4 text-red-500">FEATURES</h3>
+                                <ul className="space-y-2">
+                                    {product.features.map((feature, index) => (
+                                        <li key={index} className="font-bold flex items-center">
+                                            <span className="text-red-500 mr-2">▶</span>
+                                            {feature}
+                                        </li>
+                                    ))}
+                                </ul>
+
+                                {product.specs && (
+                                    <>
+                                        <h3 className="text-xl font-black mb-4 mt-6 text-red-500">SPECS</h3>
+                                        <div className="space-y-1">
+                                            {Object.entries(product.specs).map(([key, value]) => (
+                                                <div key={key} className="flex justify-between font-bold">
+                                                    <span className="text-gray-400">{key}:</span>
+                                                    <span>{value}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Main App Component
+        const App = () => {
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [selectedCandidate, setSelectedCandidate] = useState(null);
+            const [isCandidateModalOpen, setIsCandidateModalOpen] = useState(false);
+            const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
+
+            const products = [
+                {
+                    id: 1,
+                    name: '"MAKE AMERICA WHATEVER AGAIN" CAP',
+                    price: '$29.99',
+                    image: './images/Cap_whatever.png',
+                    description: 'The official headwear of the collapse. Wear it proudly as democracy crumbles around you. Made from recycled campaign promises and broken dreams.',
+                    features: [
+                        'Adjustable strap for heads of all sizes',
+                        'Sweat-resistant during heated political debates',
+                        'Flame-retardant (because everything is burning)',
+                        'Built-in cynicism amplifier',
+                        'One size fits all disappointments'
+                    ],
+                    specs: {
+                        'Material': '100% Disillusionment',
+                        'Color': 'Apocalypse Red',
+                        'Care': 'Machine wash with tears',
+                        'Origin': 'Made in Whatever'
+                    }
+                },
+                {
+                    id: 2,
+                    name: 'SURVIVAL KIT',
+                    price: '$89.99',
+                    image: './images/survival_whatever.png',
+                    description: 'Everything you need to survive the Whatever Revolution. Curated by experts who have given up on everything except staying alive.',
+                    features: [
+                        'Lighter (for burning old constitutions)',
+                        'Flask (pre-filled with liquid courage)',
+                        'Earplugs (to block out the screaming)',
+                        'Powerbank (to charge your devices during the apocalypse)',
+                        'Emergency marshmallows (for the fires)',
+                        'Instruction manual: "How to Whatever"'
+                    ],
+                    specs: {
+                        'Weight': '2.3 lbs of pure survival',
+                        'Dimensions': '12" x 8" x 4"',
+                        'Battery': '20,000mAh of hope',
+                        'Warranty': 'Until society collapses'
+                    }
+                },
+                {
+                    id: 3,
+                    name: '"I PASSED THE AI TEST – DID YOU?" T-SHIRT',
+                    price: '$24.99',
+                    image: './images/shirt_whatever.png',
+                    description: 'Prove your intellectual superiority over the masses who failed our AI citizenship test. Wear it to job interviews, first dates, and funeral services.',
+                    features: [
+                        'Soft cotton blend for maximum smugness',
+                        'Pre-shrunk like your faith in humanity',
+                        'Glow-in-the-dark text for night superiority',
+                        'Conversation starter (or ender)',
+                        'Machine washable arrogance'
+                    ],
+                    specs: {
+                        'Material': '60% Cotton, 40% Superiority Complex',
+                        'Sizes': 'S, M, L, XL, XXL',
+                        'Colors': 'Existential Black, Void Gray',
+                        'Print': 'Screen-printed with AI tears'
+                    }
+                }
+            ];
+
+            const candidates = [
+                {
+                    id: 1,
+                    name: 'CASSANDRA "LAST CALL" VIREX',
+                    position: 'Ex-AI Researcher & Chief Algorithm Overlord',
+                    image: './images/Cassandra.png',
+                    quote: 'We don\'t build walls – we build algorithms.',
+                    background: 'Former Silicon Valley AI researcher who quit after realizing her algorithms were smarter than most politicians. Now advocates for AI-human hybrid governance because "at least robots don\'t lie about their programming."',
+                    policies: [
+                        'Replace Congress with a neural network trained on Wikipedia',
+                        'Mandatory AI literacy tests for all government positions',
+                        'Automate bureaucracy - if a form takes more than 30 seconds, delete the department',
+                        'Open-source all government code (because transparency should be literal)'
+                    ],
+                    qualifications: [
+                        'PhD in Computer Science from Stanford',
+                        'Created 47 AI models that outsmarted their creators',
+                        'Survived 12 years in Silicon Valley without selling soul',
+                        'Can debug government in under 4 hours',
+                        'Speaks fluent Python, JavaScript, and Sarcasm'
+                    ],
+                    lies: [
+                        'I promise to make government as efficient as my code (spoiler: my code has bugs)',
+                        'AI will solve all problems (except the problem of AI solving all problems)',
+                        'I\'ve never used Stack Overflow to write legislation',
+                        'My algorithms are completely unbiased (they only hate everyone equally)',
+                        'I definitely didn\'t train my campaign bot on Twitter data'
+                    ]
+                },
+                {
+                    id: 2,
+                    name: 'BRENDA "CHAINSAW" MCCARTHY',
+                    position: 'Demolition Minister & Chief Destruction Officer',
+                    image: './images/Brenda.png',
+                    quote: 'If it doesn\'t work – saw it in half.',
+                    background: 'Former construction foreman turned political demolition expert. Believes the best way to fix broken systems is with power tools and controlled explosions. Has personally demolished 47 bureaucratic buildings and 3 corrupt city councils.',
+                    policies: [
+                        'Demolish all buildings over 50 years old (including the Capitol)',
+                        'Replace red tape with actual red tape (easier to cut through)',
+                        'Mandatory chainsaw training for all civil servants',
+                        'If a law is longer than one page, it gets the saw'
+                    ],
+                    qualifications: [
+                        '25 years of professional demolition experience',
+                        'Can operate 73 different types of power tools',
+                        'Destroyed more government waste than any auditor',
+                        'Licensed in explosives, chainsaws, and political discourse',
+                        'Never met a problem that couldn\'t be solved with the right tool'
+                    ],
+                    lies: [
+                        'I promise to use my chainsaw responsibly (define "responsibly")',
+                        'Demolition is always the answer (except when it\'s not)',
+                        'I\'ve never accidentally destroyed the wrong building',
+                        'My campaign is totally above board (the board I just sawed in half)',
+                        'I definitely have all the proper permits for this'
+                    ]
+                }
+            ];
+
+            const openModal = (product) => {
+                setSelectedProduct(product);
+                setIsModalOpen(true);
+            };
+
+            const closeModal = () => {
+                setIsModalOpen(false);
+                setSelectedProduct(null);
+            };
+
+            const openCandidateModal = (candidate) => {
+                setSelectedCandidate(candidate);
+                setIsCandidateModalOpen(true);
+            };
+
+            const closeCandidateModal = () => {
+                setIsCandidateModalOpen(false);
+                setSelectedCandidate(null);
+            };
+
+            const openJoinModal = () => {
+                setIsJoinModalOpen(true);
+            };
+
+            const closeJoinModal = () => {
+                setIsJoinModalOpen(false);
+            };
+
+            return (
+                <div className="min-h-screen bg-black text-white">
+                    <ImageCursor />
+                    <Navigation />
+                    <FloatingWatermark />
+                    {/* Hero Section */}
+                    <section className="min-h-screen flex flex-col justify-center items-center px-4 bg-black pt-20">
+                        <div className="text-center max-w-4xl">
+                            <img src="./images/hero_whatever.png" alt="Republic of Whatever Hero"
+                                 className="mx-auto mb-4 max-w-2xl glitch" />
+                            <div className="loading-bar mt-4 mb-8 max-w-md mx-auto"></div>
+                            <RotatingSlogans />
+                            <button onClick={openJoinModal}
+                                    className="bg-red-600 hover:bg-red-700 text-white font-black text-xl px-12 py-4 rounded-lg brutalist-border hover-glitch transition-all duration-300">
+                                JOIN THE COLLAPSE
+                            </button>
+                        </div>
+                    </section>
+
+                    {/* About Section */}
+                    <section className="py-20 px-4 bg-gray-900 relative overflow-hidden">
+                        <div className="absolute inset-0 opacity-10">
+                            <img src="./images/banner_1_whatever.png" alt=""
+                                 className="w-full h-full object-cover glitch" />
+                        </div>
+                        <div className="max-w-4xl mx-auto text-center relative z-10">
+                            <h2 className="text-5xl font-black mb-8 spray-paint text-red-500">WHY WHATEVER?</h2>
+                            <div className="w-full h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent mb-8 glitch"></div>
+                            <p className="text-xl font-bold max-w-2xl mx-auto">
+                                America is cancelled. We rebuild on ruins with AI, sarcasm, and marshmallows.
+                            </p>
+                        </div>
+                    </section>
+
+                    {/* Candidates Section */}
+                    <section className="py-20 px-4 bg-black">
+                        <div className="max-w-6xl mx-auto">
+                            <h2 className="text-5xl font-black text-center mb-16 spray-paint text-red-500">CANDIDATES</h2>
+                            <div className="grid md:grid-cols-2 gap-8">
+                                {candidates.map((candidate) => (
+                                    <div key={candidate.id}
+                                         className="brutalist-border p-8 bg-gray-900 hover-glitch cursor-pointer transition-all duration-300 hover:bg-gray-800"
+                                         onClick={() => openCandidateModal(candidate)}>
+                                        <img src={candidate.image} alt={candidate.name}
+                                             className="w-32 h-32 object-cover mx-auto mb-6 brutalist-border grayscale hover:grayscale-0 transition-all duration-300" />
+                                        <h3 className="text-2xl font-black text-center mb-2">{candidate.name}</h3>
+                                        <p className="text-center text-gray-400 mb-4">{candidate.position.split('&')[0].trim()}</p>
+                                        <blockquote className="text-lg font-bold text-center italic mb-4">
+                                            "{candidate.quote}"
+                                        </blockquote>
+                                        <p className="text-sm text-red-500 text-center font-bold">CLICK FOR FULL PROFILE</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Policies Section */}
+                    <section className="py-20 px-4 bg-gray-900 relative overflow-hidden">
+                        <div className="absolute inset-0 opacity-5">
+                            <img src="./images/banner_2_whatever.png" alt=""
+                                 className="w-full h-full object-cover glitch" />
+                        </div>
+                        <div className="max-w-6xl mx-auto relative z-10">
+                            <h2 className="text-6xl font-black text-center mb-8 spray-paint text-red-500 glitch-text" data-text="OUR MANIFESTO">OUR MANIFESTO</h2>
+                            <p className="text-center text-xl font-bold mb-16 text-gray-300 max-w-2xl mx-auto">
+                                Democracy was cute. We're done pretending it works.
+                            </p>
+
+                            <div className="grid md:grid-cols-2 gap-8">
+                                {/* Policy 1 */}
+                                <div className="brutalist-border p-8 bg-black hover-glitch group cursor-pointer transition-all duration-300 hover:bg-gray-800">
+                                    <div className="flex items-start space-x-6">
+                                        <div className="w-20 h-20 bg-red-600 flex items-center justify-center text-3xl font-black brutalist-border group-hover:bg-red-500 transition-colors">
+                                            🔥
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="text-2xl font-black text-red-500 mb-3 spray-paint">THE GREAT RESET</h3>
+                                            <p className="font-bold text-lg mb-3">Burn it all down. Start fresh.</p>
+                                            <p className="text-sm text-gray-400 font-bold">
+                                                All laws pre-2020 get ceremonial bonfire treatment.
+                                                New laws expire after 5 years unless renewed by chainsaw vote.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Policy 2 */}
+                                <div className="brutalist-border p-8 bg-black hover-glitch group cursor-pointer transition-all duration-300 hover:bg-gray-800">
+                                    <div className="flex items-start space-x-6">
+                                        <div className="w-20 h-20 bg-red-600 flex items-center justify-center text-3xl font-black brutalist-border group-hover:bg-red-500 transition-colors">
+                                            🤖
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="text-2xl font-black text-red-500 mb-3 spray-paint">AI OVERLORDS</h3>
+                                            <p className="font-bold text-lg mb-3">Robots can't be bribed. Probably.</p>
+                                            <p className="text-sm text-gray-400 font-bold">
+                                                Replace Congress with ChatGPT-47. Voting booth becomes Turing test.
+                                                Fail? Your vote gets auto-corrected.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Policy 3 */}
+                                <div className="brutalist-border p-8 bg-black hover-glitch group cursor-pointer transition-all duration-300 hover:bg-gray-800">
+                                    <div className="flex items-start space-x-6">
+                                        <div className="w-20 h-20 bg-red-600 flex items-center justify-center text-3xl font-black brutalist-border group-hover:bg-red-500 transition-colors">
+                                            🍻
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="text-2xl font-black text-red-500 mb-3 spray-paint">SURVIVAL OF THE WITTIEST</h3>
+                                            <p className="font-bold text-lg mb-3">Citizenship through combat... or comedy.</p>
+                                            <p className="text-sm text-gray-400 font-bold">
+                                                Citizenship test: survive 3-hour open bar debate OR make our AI laugh.
+                                                Current pass rate: 3%.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Policy 4 */}
+                                <div className="brutalist-border p-8 bg-black hover-glitch group cursor-pointer transition-all duration-300 hover:bg-gray-800">
+                                    <div className="flex items-start space-x-6">
+                                        <div className="w-20 h-20 bg-red-600 flex items-center justify-center text-3xl font-black brutalist-border group-hover:bg-red-500 transition-colors">
+                                            ⚖️
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="text-2xl font-black text-red-500 mb-3 spray-paint">WHATECOIN ECONOMY</h3>
+                                            <p className="font-bold text-lg mb-3">Currency backed by pure nihilism.</p>
+                                            <p className="text-sm text-gray-400 font-bold">
+                                                Coins made of recycled campaign promises, weighted by disappointment.
+                                                Currently trading at 47 tears per coin.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Policy 5 */}
+                                <div className="brutalist-border p-8 bg-black hover-glitch group cursor-pointer transition-all duration-300 hover:bg-gray-800">
+                                    <div className="flex items-start space-x-6">
+                                        <div className="w-20 h-20 bg-red-600 flex items-center justify-center text-3xl font-black brutalist-border group-hover:bg-red-500 transition-colors">
+                                            🔧
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="text-2xl font-black text-red-500 mb-3 spray-paint">BUREAUCRACY DEMOLITION</h3>
+                                            <p className="font-bold text-lg mb-3">If it takes more than one form, it dies.</p>
+                                            <p className="text-sm text-gray-400 font-bold">
+                                                More than one form? Gets the chainsaw.
+                                                DMV demolished. IRS incinerated. Efficiency through destruction.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Policy 6 */}
+                                <div className="brutalist-border p-8 bg-black hover-glitch group cursor-pointer transition-all duration-300 hover:bg-gray-800">
+                                    <div className="flex items-start space-x-6">
+                                        <div className="w-20 h-20 bg-red-600 flex items-center justify-center text-3xl font-black brutalist-border group-hover:bg-red-500 transition-colors">
+                                            🎭
+                                        </div>
+                                        <div className="flex-1">
+                                            <h3 className="text-2xl font-black text-red-500 mb-3 spray-paint">MANDATORY HONESTY</h3>
+                                            <p className="font-bold text-lg mb-3">Politicians must tell the truth. Finally.</p>
+                                            <p className="text-sm text-gray-400 font-bold">
+                                                Lie-detecting AI monitors all speeches. Caught lying?
+                                                Replaced with honest chatbot. Politicians: 12% accuracy. Bots: 87%.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="text-center mt-16">
+                                <div className="bg-black p-6 brutalist-border max-w-xl mx-auto">
+                                    <p className="text-sm font-black text-red-400 mb-2">DISCLAIMER:</p>
+                                    <p className="text-xs font-bold text-gray-400">
+                                        Policies subject to AI mood swings and chainsaw availability.
+                                        Side effects: existential dread, spontaneous laughter.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Merch Section */}
+                    <section className="py-20 px-4 bg-black">
+                        <div className="max-w-6xl mx-auto">
+                            <h2 className="text-5xl font-black text-center mb-16 spray-paint text-red-500">MERCH</h2>
+                            <div className="grid md:grid-cols-3 gap-8">
+                                {products.map((product) => (
+                                    <div key={product.id}
+                                         className="brutalist-border p-6 bg-gray-900 hover-glitch text-center cursor-pointer transition-all duration-300 hover:bg-gray-800"
+                                         onClick={() => openModal(product)}>
+                                        {product.image ? (
+                                            <img src={product.image} alt={product.name}
+                                                 className="w-full h-48 object-cover mb-4 brutalist-border grayscale hover:grayscale-0 transition-all duration-300" />
+                                        ) : (
+                                            <div className="w-full h-48 bg-red-600 mb-4 flex items-center justify-center text-4xl font-black brutalist-border">🎒</div>
+                                        )}
+                                        <h3 className="text-xl font-black mb-2">{product.name}</h3>
+                                        {product.id === 2 && (
+                                            <p className="font-bold text-gray-400 text-sm mb-2">Lighter, flask, earplugs, powerbank</p>
+                                        )}
+                                        <p className="font-bold text-gray-400">{product.price}</p>
+                                        <p className="text-sm text-red-500 mt-2 font-bold">CLICK FOR DETAILS</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Footer */}
+                    <footer className="py-20 px-4 bg-black border-t-4 border-red-600">
+                        <div className="max-w-4xl mx-auto text-center">
+                            <div className="w-32 h-32 bg-white mx-auto mb-8 flex items-center justify-center brutalist-border">
+                                <div className="text-black font-black text-xs">QR CODE<br/>AI MANIFESTO</div>
+                            </div>
+                            <p className="text-xl font-black glitch-text" data-text="The Republic of Whatever – America is cancelled. Whatever is loading…">
+                                The Republic of Whatever – America is cancelled. Whatever is loading…
+                            </p>
+                        </div>
+                    </footer>
+
+                    {/* Product Modal */}
+                    <ProductModal
+                        product={selectedProduct}
+                        isOpen={isModalOpen}
+                        onClose={closeModal}
+                    />
+
+                    {/* Candidate Modal */}
+                    <CandidateModal
+                        candidate={selectedCandidate}
+                        isOpen={isCandidateModalOpen}
+                        onClose={closeCandidateModal}
+                    />
+
+                    {/* Join Collapse Modal */}
+                    <JoinCollapseModal
+                        isOpen={isJoinModalOpen}
+                        onClose={closeJoinModal}
+                    />
+                </div>
+            );
+        };
+
+        // Render the app
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
